@@ -294,7 +294,13 @@ class ServerHandler extends ServiceCall {
       return;
     }
 
-    onDataReceived?.add(null);
+    try {
+      onDataReceived?.add(null);
+    } catch (_) {
+      // When the sink is closed, do nothing.
+      return;
+    }
+
     final data = message;
     Object? request;
     try {
@@ -416,7 +422,15 @@ class ServerHandler extends ServiceCall {
       (key, value) =>
           outgoingTrailers.add(Header(ascii.encode(key), utf8.encode(value))),
     );
-    _stream.sendHeaders(outgoingTrailers, endStream: true);
+    
+    try {
+      _stream.sendHeaders(outgoingTrailers, endStream: true);
+    } catch (_) {
+      // Ignore errors when sending trailers, as the client might have
+      // disconnected already.
+      return;
+    }
+
     // We're done!
     _cancelResponseSubscription();
     _sinkIncoming();
